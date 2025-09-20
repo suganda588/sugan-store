@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SU 0 GAN STORE</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #6366f1;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .store-title {
+            font-size: 3.5rem;
+            font-weight: 900;
+            text-align: center;
+            margin: 20px 0;
+            position: relative;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            background: linear-gradient(45deg, #ff0080, #00ff88, #0080ff, #ff0080);
+            background-size: 200%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: rgbGlow 4s linear infinite;
+        }
+        
+        @keyframes rgbGlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .login-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            margin: 50px auto;
+            max-width: 400px;
+        }
+        
+        .led-glow-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .led-glow-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .price-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            width: 100%;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #10b981;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 25px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 2000;
+        }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            border-radius: 15px;
+        }
+        
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.3;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Matrix Rain Canvas -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- Notification -->
+    <div id="notification" class="notification"></div>
+
+    <!-- Login Container -->
+    <div id="loginContainer" class="login-container">
+        <h2 class="text-center mb-4">
+            <i class="bi bi-shield-lock"></i> Login
+        </h2>
+        <div class="mb-3">
+            <label for="role" class="form-label">Role</label>
+            <select class="form-select" id="role">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="username" class="form-label">Username</label>
+            <input type="text" class="form-control" id="username" placeholder="Masukkan username">
+        </div>
+        <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <input type="password" class="form-control" id="password" placeholder="Masukkan password">
+        </div>
+        <button onclick="login()" class="btn btn-primary w-100">
+            <i class="bi bi-box-arrow-in-right"></i> Login
+        </button>
+        <div class="text-center mt-3">
+            <small id="loginError" class="text-danger"></small>
+        </div>
+    </div>
+
+    <!-- User Dashboard -->
+    <div id="userDashboard" style="display: none;">
+        <!-- Navbar -->
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center" href="#">
+                    <i class="bi bi-shop fs-2 me-3"></i>
+                    <span class="store-title">SU 0 GAN STORE</span>
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <button class="btn btn-outline-danger me-2" onclick="showCart()">
+                        <i class="bi bi-cart3"></i> Keranjang
+                        <span class="badge bg-danger ms-1" id="cartBadge">0</span>
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container">
+            <h2 class="text-white mb-4">LED Glow Collection</h2>
+            <div class="row" id="productsContainer">
+                <!-- Products will be dynamically generated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" style="display: none;">
+        <!-- Navbar -->
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center" href="#">
+                    <i class="bi bi-shop fs-2 me-3"></i>
+                    <span class="store-title">SU 0 GAN STORE</span>
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <button class="btn btn-outline-primary me-2" onclick="showUserView()">
+                        <i class="bi bi-eye"></i> Tampilan User
+                    </button>
+                    <button class="btn btn-outline-success me-2" onclick="showSettings()">
+                        <i class="bi bi-gear"></i> Settings
+                    </button>
+                    <button class="btn btn-outline-danger" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container">
+            <div class="admin-panel mb-4">
+                <h3><i class="bi bi-chat-dots"></i> Chat dengan User</h3>
+                <div class="chat-messages" id="adminChatMessages" style="height: 300px; overflow-y: auto; background: #f8f9fa; padding: 15px; border-radius: 10px;">
+                    <div class="text-center text-muted">
+                        <i class="bi bi-info-circle"></i> Belum ada pesan dari user
+                    </div>
+                </div>
+                <div class="chat-input mt-3">
+                    <input type="text" class="form-control" id="adminChatInput" placeholder="Ketik pesan...">
+                    <button class="btn btn-primary" onclick="sendAdminMessage()">
+                        <i class="bi bi-send"></i> Kirim
+                    </button>
+                </div>
+            </div>
+
+            <div class="admin-panel">
+                <h3><i class="bi bi-people"></i> Manajemen User</h3>
+                <div class="user-list" id="userList">
+                    <!-- User list will be displayed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Matrix Rain Animation
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const matrix = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%+-/~{[|`]}";
+        const matrixArray = matrix.split("");
+
+        const fontSize = 10;
+        const columns = canvas.width / fontSize;
+
+        const drops = [];
+        for(let x = 0; x < columns; x++) {
+            drops[x] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+
+            for(let i = 0; i < drops.length; i++) {
+                const text = matrixArray[Math.floor(Math.random() * matrixArray.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        // Data Storage (localStorage)
+        let users = JSON.parse(localStorage.getItem('users')) || [
+            { username: 'admin', password: 'admin123', role: 'admin' },
+            { username: 'user1', password: 'user123', role: 'user' }
+        ];
+
+        let currentUser = null;
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        let products = JSON.parse(localStorage.getItem('products')) || [
+            { id: 1, name: 'LED Glow Box 1', price: 150000, image: 'https://picsum.photos/seed/led1/300/200' },
+            { id: 2, name: 'LED Glow Box 2', price: 200000, image: 'https://picsum.photos/seed/led2/300/200' },
+            { id: 3, name: 'LED Glow Box 3', price: 250000, image: 'https://picsum.photos/seed/led3/300/200' },
+            { id: 4, name: 'LED Glow Box 4', price: 180000, image: 'https://picsum.photos/seed/led4/300/200' },
+            { id: 5, name: 'LED Glow Box 5', price: 220000, image: 'https://picsum.photos/seed/led5/300/200' },
+            { id: 6, name: 'LED Glow Box 6', price: 300000, image: 'https://picsum.photos/seed/led6/300/200' }
+        ];
+
+        // Save to localStorage
+        function saveToStorage() {
+            localStorage.setItem('users', JSON.stringify(users));
+            localStorage.setItem('cart', JSON.stringify(cart));
+            localStorage.setItem('products', JSON.stringify(products));
+        }
+
+        // Login Function
+        function login() {
+            const role = document.getElementById('role').value;
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+
+            errorDiv.textContent = '';
+
+            const user = users.find(u => u.username === username && u.password === password && u.role === role);
+            
+            if (user) {
+                currentUser = user;
+                document.getElementById('loginContainer').style.display = 'none';
+                
+                if (user.role === 'user') {
+                    document.getElementById('userDashboard').style.display = 'block';
+                    document.getElementById('matrix-canvas').style.display = 'block';
+                    startMatrix();
+                    loadProducts();
+                    updateCartBadge();
+                } else {
+                    document.getElementById('adminDashboard').style.display = 'block';
+                    document.getElementById('matrix-canvas').style.display = 'none';
+                    loadUserList();
+                }
+                
+                showNotification('Login berhasil!', 'success');
+            } else {
+                errorDiv.textContent = 'Username atau password salah!';
+            }
+        }
+
+        // Start Matrix Animation
+        function startMatrix() {
+            setInterval(drawMatrix, 35);
+        }
+
+        // Logout Function
+        function logout() {
+            currentUser = null;
+            document.getElementById('userDashboard').style.display = 'none';
+            document.getElementById('adminDashboard').style.display = 'none';
+            document.getElementById('loginContainer').style.display = 'block';
+            document.getElementById('matrix-canvas').style.display = 'none';
+            cart = [];
+            saveToStorage();
+            showNotification('Logout berhasil!', 'success');
+        }
+
+        // Show User View (for admin)
+        function showUserView() {
+            document.getElementById('adminDashboard').style.display = 'none';
+            document.getElementById('userDashboard').style.display = 'block';
+            document.getElementById('matrix-canvas').style.display = 'block';
+            startMatrix();
+            loadProducts();
+            updateCartBadge();
+            showNotification('Tampilan User dimuat', 'info');
+        }
+
+        // Load Products
+        function loadProducts() {
+            const container = document.getElementById('productsContainer');
+            container.innerHTML = '';
+            
+            products.forEach(product => {
+                const productCard = `
+                    <div class="col-md-4">
+                        <div class="led-glow-card">
+                            <img src="${product.image}" alt="${product.name}" class="img-fluid rounded mb-3">
+                            <h5>${product.name}</h5>
+                            <p class="text-primary fw-bold">Rp ${product.price.toLocaleString('id-ID')}</p>
+                            <button class="price-btn" onclick="addToCart(${product.id})">
+                                <i class="bi bi-cart-plus"></i> Tambah ke Keranjang
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += productCard;
+            });
+        }
+
+        // Add to Cart
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            const existingItem = cart.find(item => item.id === productId);
+            
+            if (existingItem) {
+                existingItem.quantity++;
+            } else {
+                cart.push({ ...product, quantity: 1 });
+            }
+            
+            updateCartBadge();
+            saveToStorage();
+            showNotification('Produk ditambahkan ke keranjang!', 'success');
+        }
+
+        // Update Cart Badge
+        function updateCartBadge() {
+            const badge = document.getElementById('cartBadge');
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            badge.textContent = totalItems;
+        }
+
+        // Show Cart
+        function showCart() {
+            let cartHTML = '<h5>Keranjang Belanja</h5>';
+            let total = 0;
+            
+            if (cart.length === 0) {
+                cartHTML += '<p class="text-center text-muted">Keranjang kosong</p>';
+            } else {
+                cart.forEach(item => {
+                    const subtotal = item.price * item.quantity;
+                    total += subtotal;
+                    cartHTML += `
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h6>${item.name}</h6>
+                                <small>Rp ${item.price.toLocaleString('id-ID')} x ${item.quantity}</small>
+                            </div>
+                            <div>
+                                <strong>Rp ${subtotal.toLocaleString('id-ID')}</strong>
+                            </div>
+                        </div>
+                    `;
+                });
+                cartHTML += `
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <h5>Total:</h5>
+                        <h5 class="text-primary">Rp ${total.toLocaleString('id-ID')}</h5>
+                    </div>
+                `;
+            }
+            
+            document.body.innerHTML += `
+                <div class="modal fade" id="cartModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Keranjang Belanja</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                ${cartHTML}
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                                <button type="button" class="btn btn-primary" onclick="proceedToCheckout()">Checkout</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            new bootstrap.Modal(document.getElementById('cartModal')).show();
+        }
+
+        // Proceed to Checkout
+        function proceedToCheckout() {
+            bootstrap.Modal.getInstance(document.getElementById('cartModal')).hide();
+            
+            document.body.innerHTML += `
+                <div class="modal fade" id="checkoutModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Checkout Pembayaran</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Alamat Pengiriman</label>
+                                    <textarea class="form-control" id="address" rows="3" placeholder="Masukkan alamat lengkap"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <h6>Rekening Admin:</h6>
+                                    <p class="mb-1"><strong>Bank:</strong> Bank Indonesia</p>
+                                    <p class="mb-1"><strong>Atas Nama:</strong> Admin Store</p>
+                                    <p class="mb-1"><strong>No. Rekening:</strong> 1234 5678 9012 3456</p>
+                                </div>
+                                <div class="alert alert-info">
+                                    <i class="bi bi-info-circle"></i> Hanya menerima pembayaran melalui PayIt
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                <button type="button" class="btn btn-success" onclick="processPayment()">
+                                    <i class="bi bi-check-circle"></i> Bayar Sekarang
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            new bootstrap.Modal(document.getElementById('checkoutModal')).show();
+        }
+
+        // Process Payment
+        function processPayment() {
+            const address = document.getElementById('address').value;
+            
+            if (!address) {
+                showNotification('Silakan masukkan alamat pengiriman!', 'danger');
+                return;
+            }
+            
+            cart = [];
+            updateCartBadge();
+            saveToStorage();
+            bootstrap.Modal.getInstance(document.getElementById('checkoutModal')).hide();
+            showNotification('Pembayaran berhasil! Pesanan Anda sedang diproses.', 'success');
+        }
+
+        // Load User List (for admin)
+        function loadUserList() {
+            const container = document.getElementById('userList');
+            container.innerHTML = '';
+            
+            users.filter(u => u.role === 'user').forEach(user => {
+                container.innerHTML += `
+                    <div class="user-card bg-light p-3 rounded mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>${user.username}</strong>
+                            </div>
+                            <div>
+                                <button class="btn btn-sm btn-warning" onclick="resetUserPassword('${user.username}')">
+                                    <i class="bi bi-key"></i> Reset Password
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Reset User Password
+        function resetUserPassword(username) {
+            const newPassword = prompt(`Masukkan password baru untuk ${username}:`);
+            if (newPassword) {
+                const user = users.find(u => u.username === username);
+                if (user) {
+                    user.password = newPassword;
+                    saveToStorage();
+                    loadUserList();
+                    showNotification(`Password ${username} berhasil direset!`, 'success');
+                }
+            }
+        }
+
+        // Send Admin Message
+        function sendAdminMessage() {
+            const input = document.getElementById('adminChatInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'mb-2';
+                messageDiv.innerHTML = `
+                    <div class="bg-primary text-white p-2 rounded" style="max-width: 80%; float: right;">
+                        Admin: ${message}
+                    </div>
+                `;
+                
+                document.getElementById('adminChatMessages').appendChild(messageDiv);
+                input.value = '';
+                
+                // Scroll to bottom
+                document.getElementById('adminChatMessages').scrollTop = document.getElementById('adminChatMessages').scrollHeight;
+            }
+        }
+
+        // Show Notification
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification bg-${type}`;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        // Window resize handler for matrix canvas
+        window.addEventListener('resize', function() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Initialize
+        document.getElementById('cartBadge').addEventListener('click', showCart);
+    </script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
